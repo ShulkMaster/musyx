@@ -830,7 +830,7 @@ void synthKillAllVoices(unsigned char musiconly) {
 }
 
 void synthKillVoicesByMacroReferences(u16 *ref) {
-#if MUSY_VERSION < MUSY_VERSION_CHECK(1, 5, 2)
+#if MUSY_VERSION < MUSY_VERSION_CHECK(1, 5, 2) && !defined(MUSY_GBLE52)
   // 1.5 Patch 2 (note 48): every voice without a macro was killed once per reference
   u32 i; // r31
 

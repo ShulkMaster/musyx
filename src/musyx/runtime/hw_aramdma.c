@@ -36,7 +36,7 @@ typedef struct STREAM_BUFFER {
 
 // 1.5 Patch 3 (note 52): out-of-order completion of queued transfers could hang, so transfers are
 // queued per priority and matched by request
-#if MUSY_VERSION >= MUSY_VERSION_CHECK(1, 5, 3)
+#if MUSY_VERSION >= MUSY_VERSION_CHECK(1, 5, 3) || defined(MUSY_GBLE52)
 typedef struct ARAMTransferJob {
   // total size: 0x28
   ARQRequest arq;        // offset 0x0, size 0x20
@@ -66,7 +66,11 @@ static void* (*aramUploadCallback)(u32, u32); // size: 0x4
 static u32 aramUploadChunkSize;               // size: 0x4
 #endif
 
-#if MUSY_VERSION >= MUSY_VERSION_CHECK(1, 5, 3)
+#if defined(MUSY_GBLE52)
+static ARAMTransferJob aramQueue[16];
+static vu8 aramQueueWrite;
+static vu8 aramQueueValid;
+#elif MUSY_VERSION >= MUSY_VERSION_CHECK(1, 5, 3)
 static ARAMTransferQueue aramQueueLo;
 static ARAMTransferQueue aramQueueHi;
 #else
@@ -82,7 +86,53 @@ static STREAM_BUFFER* aramIdleStreamBuffers;
 
 static void InitStreamBuffers();
 
-#if MUSY_VERSION < MUSY_VERSION_CHECK(1, 5, 3)
+#if defined(MUSY_GBLE52)
+static void aramQueueInit() { aramQueueWrite = aramQueueValid = 0; }
+
+static void aramQueueCallback(u32 ptr) {
+  u32 i;
+  ARQRequest* arq = (ARQRequest*)ptr;
+
+  for (i = 0; i < 16; ++i) {
+    if (arq == &aramQueue[i].arq && aramQueue[i].callback) {
+      aramQueue[i].callback(aramQueue[i].user);
+    }
+  }
+
+  --aramQueueValid;
+}
+
+void aramUploadData(void* mram, u32 aram, u32 len, u32 highPrio, void (*callback)(size_t),
+                    u32 user) {
+  int old;
+
+  while (aramQueueValid >= 16) {
+  }
+
+  old = OSDisableInterrupts();
+  aramQueue[aramQueueWrite].arq.owner = 42;
+  aramQueue[aramQueueWrite].arq.type = 0;
+  aramQueue[aramQueueWrite].arq.priority = highPrio != 0 ? 1 : 0;
+  aramQueue[aramQueueWrite].arq.source = (u32)mram;
+  aramQueue[aramQueueWrite].arq.dest = aram;
+  aramQueue[aramQueueWrite].arq.length = len;
+  aramQueue[aramQueueWrite].arq.callback = aramQueueCallback;
+  aramQueue[aramQueueWrite].callback = callback;
+  aramQueue[aramQueueWrite].user = user;
+  ARQPostRequest(&aramQueue[aramQueueWrite].arq, aramQueue[aramQueueWrite].arq.owner,
+                 aramQueue[aramQueueWrite].arq.type, aramQueue[aramQueueWrite].arq.priority,
+                 aramQueue[aramQueueWrite].arq.source, aramQueue[aramQueueWrite].arq.dest,
+                 aramQueue[aramQueueWrite].arq.length, aramQueue[aramQueueWrite].arq.callback);
+  ++aramQueueValid;
+  aramQueueWrite = (aramQueueWrite + 1) % 16;
+  OSRestoreInterrupts(old);
+}
+
+void aramSyncTransferQueue() {
+  while (aramQueueValid != 0) {
+  }
+}
+#elif MUSY_VERSION < MUSY_VERSION_CHECK(1, 5, 3)
 static void aramQueueInit() { aramQueueWrite = aramQueueValid = 0; }
 
 static void aramQueueCallback() { --aramQueueValid; }
@@ -202,7 +252,7 @@ void aramInit(unsigned long length) {
 
   DCFlushRange(tmpMem, sizeof(s16) * 640);
   aramQueueInit();
-#if MUSY_VERSION >= MUSY_VERSION_CHECK(1, 5, 3)
+#if MUSY_VERSION >= MUSY_VERSION_CHECK(1, 5, 3) || defined(MUSY_GBLE52)
   aramUploadData(tmpMem, aramBase, sizeof(s16) * 640, 0, NULL, 0);
 #else
   aramUploadData(tmpMem, aramBase, sizeof(s16) * 640, 0);
@@ -295,7 +345,11 @@ void* aramStoreData(void* src, unsigned long len
 #endif
   MUSY_ASSERT_MSG(!((u32)src & 31), "MRAM address is not aligned properly");
   DCFlushRange(src, len);
+#if defined(MUSY_GBLE52)
+  aramUploadData(src, aramWrite, len, 0, NULL, 0);
+#else
   aramUploadData(src, aramWrite, len, 0);
+#endif
   addr = aramWrite;
   aramWrite += len;
   return (void*)addr;

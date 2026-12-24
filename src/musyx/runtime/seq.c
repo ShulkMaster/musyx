@@ -1140,7 +1140,7 @@ static u8 *GetStreamValue(u8 *stream, u16 *deltaTime, s16 *deltaData) {
 static void InitStream(SEQ_STREAM *stream, u32 streamDataOffset) {
   u16 delta; // r1+0x10
   if (streamDataOffset != 0) {
-#if MUSY_VERSION >= MUSY_VERSION_CHECK(1, 5, 1)
+#if MUSY_VERSION >= MUSY_VERSION_CHECK(1, 5, 1) && !defined(MUSY_GBLE52)
     if ((stream->nextAddr = GetStreamValue(ARR_GET_TYPE(cseq->arrbase, streamDataOffset, u8 *),
                                            &delta, &stream->nextDelta)) != NULL) {
       stream->nextTime = delta;
@@ -1162,7 +1162,7 @@ static u16 HandleStream(SEQ_STREAM *stream) {
   u16 delta; // r1+0xC
   stream->value += stream->nextDelta;
   if (stream->nextAddr != NULL) {
-#if MUSY_VERSION >= MUSY_VERSION_CHECK(1, 5, 1)
+#if MUSY_VERSION >= MUSY_VERSION_CHECK(1, 5, 1) && !defined(MUSY_GBLE52)
     if ((stream->nextAddr = GetStreamValue(stream->nextAddr, &delta, &stream->nextDelta)) != NULL) {
       stream->nextTime += delta;
     } else {

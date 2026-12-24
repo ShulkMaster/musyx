@@ -133,7 +133,9 @@ void *salAiGetDest() {
 }
 
 bool salInitDsp(u32 flags) {
+#if !defined(MUSY_GBLE52)
   u8 _[8];
+#endif
   dsp_task.iram_mmem_addr = (u16 *)dspSlave;
   dsp_task.iram_length = dspSlaveLength;
   dsp_task.iram_addr = 0;

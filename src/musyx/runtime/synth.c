@@ -1215,7 +1215,7 @@ static void HandleJobQueue(SYNTH_QUEUE **queueRoot, void (*handler)(u32)) {
   while (jq != NULL) {
     nextJq = jq->next;
     jq->jobTabIndex = 0xff;
-#if MUSY_VERSION >= MUSY_VERSION_CHECK(1, 5, 2)
+#if MUSY_VERSION >= MUSY_VERSION_CHECK(1, 5, 2) || defined(MUSY_GBLE52)
     // 1.5 Patch 2 (note 46): blocked voices are skipped
     if (!synthVoice[jq->voice].block) {
       handler(jq->voice);
@@ -1288,7 +1288,7 @@ void synthHandle(u32 deltaTime) {
         }
 
         if ((synthMasterFaderPauseActiveFlags & testFlag) != 0) {
-#if MUSY_VERSION >= MUSY_VERSION_CHECK(1, 5, 1)
+#if MUSY_VERSION >= MUSY_VERSION_CHECK(1, 5, 1) || defined(MUSY_GBLE52)
           smf->pauseVol = smf->pauseTarget - smf->pauseTime * (smf->pauseTarget - smf->pauseStart);
 #else
           // 1.5 Patch 1 (note 32): the pause fader used to clobber the normal fader
@@ -1770,7 +1770,11 @@ static u32 synthHWMessageHandler(u32 mesg, u32 voiceID) {
   return ret;
 }
 #else
+#if defined(MUSY_GBLE52)
+static u32 synthHWMessageHandler(u32 mesg, u32 voiceID) {
+#else
 static void synthHWMessageHandler(u32 mesg, u32 voiceID) {
+#endif
   switch (mesg) {
   case HW_MESSAGE_SAMPLE_END:
 #if MUSY_VERSION >= MUSY_VERSION_CHECK(1, 5, 2)
@@ -1787,6 +1791,9 @@ static void synthHWMessageHandler(u32 mesg, u32 voiceID) {
     voiceKill(voiceID & 0xff);
     break;
   }
+#if defined(MUSY_GBLE52)
+  return 0;
+#endif
 }
 #endif
 

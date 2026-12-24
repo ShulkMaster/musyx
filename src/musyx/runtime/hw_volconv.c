@@ -98,6 +98,9 @@ void salCalcVolume(u8 voltab_index, SAL_VOLINFO *vi, float vol, u32 pan, u32 spa
   float *vol_tab; // r30
   float p;        // r63
   float sp;       // r62
+#if defined(MUSY_GBLE52)
+  float rp;
+#endif
   SAL_PANINFO pi; // r1+0x2C
 
   vol_tab = voltab_index == 0 ? musyx_vol_tab : dspDLSVolTab;
@@ -116,8 +119,14 @@ void salCalcVolume(u8 voltab_index, SAL_VOLINFO *vi, float vol, u32 pan, u32 spa
   if (dpl2 != FALSE) {
     pi.rpan_f = fmodf(p, 1.f);
     pi.rpan_i = p;
+#if defined(MUSY_GBLE52)
+    rp = 2.f - p;
+    pi.rpan_fm = fmodf(rp, 1.f);
+    pi.rpan_im = rp;
+#else
     pi.rpan_fm = fmodf(2.f - p, 1.f);
     pi.rpan_im = 2.f - p;
+#endif
   }
 
   if (itd != FALSE) {

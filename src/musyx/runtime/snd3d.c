@@ -1512,7 +1512,7 @@ void s3dHandle() {
           em->flags &= ~0x20000;
           goto found_emitter;
         }
-#if MUSY_VERSION >= MUSY_VERSION_CHECK(1, 5, 2)
+#if MUSY_VERSION >= MUSY_VERSION_CHECK(1, 5, 2) || defined(MUSY_GBLE52)
         // Unmapped; SND_EMITTER_NOSILENTSTART, grouped with the 1.5 Patch 2 emitter start changes
         // (note 40)
         else if (vol == 0.f && em->flags & 0x40) {

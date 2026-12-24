@@ -18,7 +18,7 @@
 #include "dolphin/os.h"
 #endif
 
-#if MUSY_VERSION < MUSY_VERSION_CHECK(1, 5, 3)
+#if MUSY_VERSION < MUSY_VERSION_CHECK(1, 5, 3) && !defined(MUSY_GBLE52)
 // 1.5 Patch 3 (note 52): hwFlushStream gained a per-transfer callback
 #define hwFlushStream(base, offset, bytes, handle, callback, user, voice)                          \
   hwFlushStream(base, offset, bytes, handle)
@@ -241,12 +241,12 @@ void streamHandle() {
                 si->state == STREAM_STATE_PLAYING) {
               cpos = (si->last + len) % si->size;
               if (!(si->flags & SND_STREAM_MANUALARAMUPD)) {
-#if MUSY_VERSION >= MUSY_VERSION_CHECK(1, 5, 2)
+#if MUSY_VERSION >= MUSY_VERSION_CHECK(1, 5, 2) || defined(MUSY_GBLE52)
                 if (cpos == 0) {
 #endif
                   hwFlushStream(si->buffer, si->last * 2, si->bytes - (si->last * 2),
                                 si->hwStreamHandle, NULL, 0, si->voice);
-#if MUSY_VERSION >= MUSY_VERSION_CHECK(1, 5, 2)
+#if MUSY_VERSION >= MUSY_VERSION_CHECK(1, 5, 2) || defined(MUSY_GBLE52)
                 } else {
                   hwFlushStream(si->buffer, si->last * 2, (cpos - si->last) * 2, si->hwStreamHandle,
                                 NULL, 0, si->voice);
@@ -263,12 +263,12 @@ void streamHandle() {
                 si->state == STREAM_STATE_PLAYING) {
               cpos = (si->last + len) % si->size;
               if (!(si->flags & SND_STREAM_MANUALARAMUPD)) {
-#if MUSY_VERSION >= MUSY_VERSION_CHECK(1, 5, 2)
+#if MUSY_VERSION >= MUSY_VERSION_CHECK(1, 5, 2) || defined(MUSY_GBLE52)
                 if (cpos == 0) {
 #endif
                   hwFlushStream(si->buffer, off, si->bytes - off, si->hwStreamHandle, NULL, 0,
                                 si->voice);
-#if MUSY_VERSION >= MUSY_VERSION_CHECK(1, 5, 2)
+#if MUSY_VERSION >= MUSY_VERSION_CHECK(1, 5, 2) || defined(MUSY_GBLE52)
                 } else {
                   hwFlushStream(
                       si->buffer, off,
@@ -296,7 +296,7 @@ void streamHandle() {
                                 si->hwStreamHandle, NULL, 0, si->voice);
                   hwFlushStream(si->buffer, 0, cpos * 2, si->hwStreamHandle, NULL, 0, si->voice);
 
-#if MUSY_VERSION >= MUSY_VERSION_CHECK(1, 5, 2)
+#if MUSY_VERSION >= MUSY_VERSION_CHECK(1, 5, 2) || defined(MUSY_GBLE52)
                 } else if (cpos == 0) {
                   hwFlushStream(si->buffer, si->last * 2, (si->bytes - si->last * 2),
                                 si->hwStreamHandle, NULL, 0, si->voice);
@@ -327,7 +327,7 @@ void streamHandle() {
                                 si->voice);
                   hwFlushStream(si->buffer, 0, (cpos / SND_STREAM_ADPCM_BLKSIZE) << 3,
                                 si->hwStreamHandle, NULL, 0, si->voice);
-#if MUSY_VERSION >= MUSY_VERSION_CHECK(1, 5, 2)
+#if MUSY_VERSION >= MUSY_VERSION_CHECK(1, 5, 2) || defined(MUSY_GBLE52)
                 } else if (cpos == 0) {
                   hwFlushStream(si->buffer, off, si->bytes - off, si->hwStreamHandle, NULL, 0,
                                 si->voice);
@@ -461,8 +461,12 @@ static u32 GeneratePublicID() {
 
   do {
     if ((id = nextPublicID++) == -1) {
+#if defined(MUSY_GBLE52)
+      id = nextPublicID++;
+#else
       id = nextPublicID;
       nextPublicID = id + 1;
+#endif
     }
     for (i = 0; i < STREAM_MAX_SLOTS; ++i) {
       if (streamInfo[i].state != STREAM_STATE_FREE && id == streamInfo[i].stid) {

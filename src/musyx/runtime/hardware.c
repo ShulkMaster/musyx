@@ -621,7 +621,7 @@ u32 hwGetPos(u32 v) {
 #if MUSY_VERSION >= MUSY_VERSION_CHECK(2, 0, 4)
 void hwFlushStream(void *base, u32 offset, u32 bytes, u8 hwStreamHandle, void (*callback)(size_t),
                    MUSY_HOST_USER user, u32 voice) {
-#elif MUSY_VERSION >= MUSY_VERSION_CHECK(1, 5, 3)
+#elif MUSY_VERSION >= MUSY_VERSION_CHECK(1, 5, 3) || defined(MUSY_GBLE52)
 void hwFlushStream(void *base, u32 offset, u32 bytes, u8 hwStreamHandle, void (*callback)(size_t),
                    MUSY_HOST_USER user) {
 #else
@@ -652,7 +652,7 @@ void hwFlushStream(void *base, u32 offset, u32 bytes, u8 hwStreamHandle) {
   // TODO: Platform specific audio memory handling
 #if MUSY_VERSION >= MUSY_VERSION_CHECK(2, 0, 4)
   // The Wii build streams from main memory: only the cache needs to be written back.
-#elif MUSY_VERSION >= MUSY_VERSION_CHECK(1, 5, 3)
+#elif MUSY_VERSION >= MUSY_VERSION_CHECK(1, 5, 3) || defined(MUSY_GBLE52)
   aramUploadData((void *)mram, aram + offset, bytes, 1, callback, user);
 #else
   aramUploadData((void *)mram, aram + offset, bytes, 1);

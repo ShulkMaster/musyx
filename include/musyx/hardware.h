@@ -48,7 +48,7 @@ typedef uintptr_t MUSY_HOST_USER;
 #else
 #define MUSY_HOST_USER u32
 #endif
-#if MUSY_VERSION >= MUSY_VERSION_CHECK(1, 5, 3)
+#if MUSY_VERSION >= MUSY_VERSION_CHECK(1, 5, 3) || defined(MUSY_GBLE52)
 typedef u32 (*SND_MESSAGE_CALLBACK)(u32, u32);
 #else
 typedef void (*SND_MESSAGE_CALLBACK)(u32, u32);
@@ -130,7 +130,7 @@ void hwSetStreamLoopPS(u32 voice, u8 ps);
 #if MUSY_VERSION >= MUSY_VERSION_CHECK(2, 0, 4)
 void hwFlushStream(void* base, u32 offset, u32 bytes, u8 hwStreamHandle, void (*callback)(size_t),
                    MUSY_HOST_USER user, u32 voice);
-#elif MUSY_VERSION >= MUSY_VERSION_CHECK(1, 5, 3)
+#elif MUSY_VERSION >= MUSY_VERSION_CHECK(1, 5, 3) || defined(MUSY_GBLE52)
 void hwFlushStream(void* base, u32 offset, u32 bytes, u8 hwStreamHandle, void (*callback)(size_t),
                    MUSY_HOST_USER user);
 #else

@@ -101,7 +101,7 @@ void salStartDsp(u16* cmdList);
 #endif
 
 void salCtrlDsp(s16* dest);
-#if MUSY_VERSION >= MUSY_VERSION_CHECK(1, 5, 3)
+#if MUSY_VERSION >= MUSY_VERSION_CHECK(1, 5, 3) || defined(MUSY_GBLE52)
 u32 salSynthSendMessage(DSPvoice* dsp_vptr, u32 mesg);
 #else
 void salSynthSendMessage(DSPvoice* dsp_vptr, u32 mesg);

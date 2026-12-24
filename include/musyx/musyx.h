@@ -56,7 +56,7 @@ typedef unsigned long bool;
 #define TRUE 1
 #endif
 
-#if MUSY_VERSION >= MUSY_VERSION_CHECK(1, 5, 1)
+#if MUSY_VERSION >= MUSY_VERSION_CHECK(1, 5, 1) && !defined(MUSY_GBLE52)
 #define SND_STUDIO_MAXNUM 8
 #else
 #define SND_STUDIO_MAXNUM 4
@@ -739,7 +739,7 @@ typedef struct SND_LISTENER {
 
   u32 flags;
   SND_FVECTOR pos;
-#if MUSY_VERSION >= MUSY_VERSION_CHECK(1, 5, 2)
+#if MUSY_VERSION >= MUSY_VERSION_CHECK(1, 5, 2) || defined(MUSY_GBLE52)
   f32 volPosOff;   // (reserved for future use)
 #endif
   SND_FVECTOR dir; // Speed in units/second

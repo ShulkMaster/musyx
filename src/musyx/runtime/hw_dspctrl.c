@@ -590,7 +590,7 @@ void salActivateStudio(u8 studio, u32 isMaster, SND_STUDIO_TYPE type) {
 
 #endif // MUSY_TARGET_DOLPHIN
 
-#if MUSY_VERSION < MUSY_VERSION_CHECK(1, 5, 3)
+#if MUSY_VERSION < MUSY_VERSION_CHECK(1, 5, 3) && !defined(MUSY_GBLE52)
 static u16 dspMixerCycles[16] = {
     1470, 2940, 2940, 4410, 2230, 4460, 4460, 6690, 2470, 4940, 4940, 7410, 3735, 7470, 7470, 11205,
 };
@@ -602,7 +602,7 @@ static u16 dspSRCCycles[3][3] = {
     {3700, 3700, 1115},
 };
 
-#if MUSY_VERSION < MUSY_VERSION_CHECK(1, 5, 3)
+#if MUSY_VERSION < MUSY_VERSION_CHECK(1, 5, 3) && !defined(MUSY_GBLE52)
 // 2.0 Patch 1 DSP microcode (with the per-voice low-pass filter): separate main/aux mixer flags
 #elif MUSY_VERSION < MUSY_VERSION_CHECK(2, 0, 1)
 static const u16 dspMixerCycles[32] = {
@@ -714,7 +714,7 @@ static void HandleDepopVoice(DSPstudioinfo *stp, DSPvoice *dsp_vptr) {
   dsp_vptr->pb->state = DSP_PB_STATE_STOPPED;
   pb = dsp_vptr->pb;
 
-#if MUSY_VERSION < MUSY_VERSION_CHECK(1, 5, 2)
+#if MUSY_VERSION < MUSY_VERSION_CHECK(1, 5, 2) && !defined(MUSY_GBLE52)
   // 1.5 Patch 2 (note 48): the depop sums of the aux sends ignored the ramping mixer mode
   AddDpop(&stp->hostDPopSum.l, pb->dpop.aL);
   AddDpop(&stp->hostDPopSum.r, pb->dpop.aR);
@@ -844,6 +844,9 @@ void salBuildCommandList(s16 *dest, u32 nsDelay) {
   u8 st;                                        // r21
   u8 st1;                                       // r1+0x16
   u8 getAuxFrame;                               // r1+0x15
+#if defined(MUSY_GBLE52)
+  u8 i;
+#endif
 #if MUSY_VERSION >= MUSY_VERSION_CHECK(1, 5, 3)
   u8 i;                                         // r1+0x14
   u16 rampResetOffsetFlags[5];                  // r1+0xE4
@@ -1294,7 +1297,7 @@ void salBuildCommandList(s16 *dest, u32 nsDelay) {
               if ((pb->mix.vAuxBS | (pb->mix.vS | pb->mix.vAuxAS)) != 0) {
                 pb->mixerCtrl |= 4;
               }
-#if MUSY_VERSION >= MUSY_VERSION_CHECK(1, 5, 3)
+#if MUSY_VERSION >= MUSY_VERSION_CHECK(1, 5, 3) || defined(MUSY_GBLE52)
             } else if ((pb->mix.vAuxAS | (pb->mix.vAuxBL | pb->mix.vAuxBR)) != 0) {
 #else
             } else {
@@ -1405,6 +1408,53 @@ void salBuildCommandList(s16 *dest, u32 nsDelay) {
               }
             }
           }
+#if defined(MUSY_GBLE52)
+          if ((dsp_vptr->changed[0] & 4) != 0) {
+            if (stp->type == SND_STUDIO_TYPE_STD) {
+              sal_setup_dspvol(&pb->mix.vDeltaAuxBL, &dsp_vptr->lastVolLb, dsp_vptr->volLb);
+              sal_setup_dspvol(&pb->mix.vDeltaAuxBR, &dsp_vptr->lastVolRb, dsp_vptr->volRb);
+              sal_setup_dspvol(&pb->mix.vDeltaAuxBS, &dsp_vptr->lastVolSb, dsp_vptr->volSb);
+              if ((pb->mix.vDeltaAuxBS | (pb->mix.vDeltaAuxBL | pb->mix.vDeltaAuxBR)) != 0) {
+                pb->mixerCtrl |= 2;
+                needsDelta = 1;
+              } else if ((pb->mix.vAuxBS | (pb->mix.vAuxBL | pb->mix.vAuxBR)) != 0) {
+                pb->mixerCtrl |= 2;
+              } else {
+                pb->mixerCtrl &= ~2;
+              }
+            } else {
+              sal_setup_dspvol(&pb->mix.vDeltaAuxBL, &dsp_vptr->lastVolLb, dsp_vptr->volLb);
+              sal_setup_dspvol(&pb->mix.vDeltaAuxBR, &dsp_vptr->lastVolRb, dsp_vptr->volRb);
+              if ((pb->mix.vDeltaAuxBL | pb->mix.vDeltaAuxBR) != 0) {
+                pb->mixerCtrl |= 0x10;
+                needsDelta = 1;
+              } else if ((pb->mix.vAuxBL | pb->mix.vAuxBR) != 0) {
+                pb->mixerCtrl |= 0x10;
+              } else {
+                pb->mixerCtrl &= ~0x10;
+              }
+            }
+          } else {
+            if (stp->type == SND_STUDIO_TYPE_STD) {
+              pb->mix.vDeltaAuxBL = 0;
+              pb->mix.vDeltaAuxBR = 0;
+              pb->mix.vDeltaAuxBS = 0;
+              if ((pb->mixerCtrl & 2) != 0) {
+                if ((pb->mix.vAuxBS | (pb->mix.vAuxBL | pb->mix.vAuxBR)) == 0) {
+                  pb->mixerCtrl &= ~2;
+                }
+              }
+            } else {
+              pb->mix.vDeltaAuxBL = 0;
+              pb->mix.vDeltaAuxBR = 0;
+              if ((pb->mixerCtrl & 0x10) != 0) {
+                if ((pb->mix.vAuxBL | pb->mix.vAuxBR) == 0) {
+                  pb->mixerCtrl &= ~0x10;
+                }
+              }
+            }
+          }
+#else
           if ((dsp_vptr->changed[0] & 4) != 0) {
             sal_setup_dspvol(&pb->mix.vDeltaAuxBL, &dsp_vptr->lastVolLb, dsp_vptr->volLb);
             sal_setup_dspvol(&pb->mix.vDeltaAuxBR, &dsp_vptr->lastVolRb, dsp_vptr->volRb);
@@ -1433,6 +1483,7 @@ void salBuildCommandList(s16 *dest, u32 nsDelay) {
               }
             }
           }
+#endif
 #else
           if ((dsp_vptr->changed[0] & 1) != 0) {
             sal_setup_dspvol(&pb->mix.vDeltaL, &dsp_vptr->lastVolL, dsp_vptr->volL);
@@ -1835,7 +1886,7 @@ void salBuildCommandList(s16 *dest, u32 nsDelay) {
               if ((dsp_vptr->changed[s] & 0x20) != 0) {
                 adsrStartRelease(&dsp_vptr->adsr, 10);
                 dsp_vptr->postBreak = 1;
-#if MUSY_VERSION >= MUSY_VERSION_CHECK(1, 5, 3)
+#if MUSY_VERSION >= MUSY_VERSION_CHECK(1, 5, 3) || defined(MUSY_GBLE52)
               } else if (dsp_vptr->postBreak == 0) {
 #else
               }
@@ -2246,7 +2297,7 @@ void salBuildCommandList(s16 *dest, u32 nsDelay) {
 #endif
 }
 
-#if MUSY_VERSION >= MUSY_VERSION_CHECK(1, 5, 3)
+#if MUSY_VERSION >= MUSY_VERSION_CHECK(1, 5, 3) || defined(MUSY_GBLE52)
 u32 salSynthSendMessage(DSPvoice *dsp_vptr, u32 mesg) {
   if (salMessageCallback == NULL) {
     return FALSE;
